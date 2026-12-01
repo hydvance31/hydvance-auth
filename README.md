@@ -45,7 +45,7 @@ Roles, from lowest to highest: `reader`, `editor`, `expert`, `admin`. Each appli
 | `HYDVANCE_PORTAL_PUBLIC_KEY` | the portal, at publication | public key verifying the tokens (or `HYDVANCE_PORTAL_PUBLIC_KEY_FILE`) |
 | `HYDVANCE_APP_SLUG` | the portal, at publication | the application's identifier |
 | `HYDVANCE_USER_CONFIG_DIR` | the portal, at publication | where per-user files are kept |
-| `HYDVANCE_AUTH_DEV_ROLE` | you, locally | e.g. `editor`: run the app alone on your machine. Refused on Cloud Run. |
+| `HYDVANCE_AUTH_DEV_ROLE` | you, locally | e.g. `editor`: run the app alone on your machine. Refused as soon as the app is published (portal public key set) or runs on Cloud Run, and for unknown roles. |
 
 ## Tests
 

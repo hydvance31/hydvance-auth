@@ -15,7 +15,7 @@ hydvance-app.toml.
 from .identity import ROLE_ORDER, AuthError, Identity, app_slug, verify_token
 from .user_config import UserConfigStore
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 __all__ = ["ROLE_ORDER", "AuthError", "Identity", "app_slug", "verify_token", "UserConfigStore", "require_identity"]
 
 

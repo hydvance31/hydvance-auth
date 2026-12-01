@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from hydvance_auth import AuthError, Identity, UserConfigStore, app_slug, verify_token
+from hydvance_auth.identity import _PUBLISHED_MARKERS, dev_identity
 
 PRIV = Ed25519PrivateKey.generate()
 PRIV_PEM = PRIV.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
@@ -53,3 +54,26 @@ def test_user_config_isolation_and_paths(tmp_path):
     assert store.load(a) == {"x": 1} and store.load(b) == {}
     with pytest.raises(ValueError):
         store.save(Identity("../../etc/passwd", "", "", "editor", True), {})
+
+
+def test_dev_identity_local_only(monkeypatch):
+    for name in _PUBLISHED_MARKERS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("HYDVANCE_AUTH_DEV_ROLE", raising=False)
+    assert dev_identity() is None                       # not asked for: the portal token is required
+    monkeypatch.setenv("HYDVANCE_AUTH_DEV_ROLE", "editor")
+    me = dev_identity()
+    assert me.dev and me.role == "editor" and me.can_edit
+    monkeypatch.setenv("HYDVANCE_AUTH_DEV_ROLE", "superuser")
+    with pytest.raises(AuthError):
+        dev_identity()
+
+
+@pytest.mark.parametrize("marker", _PUBLISHED_MARKERS)
+def test_dev_identity_refused_once_published(monkeypatch, marker):
+    for name in _PUBLISHED_MARKERS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HYDVANCE_AUTH_DEV_ROLE", "admin")
+    monkeypatch.setenv(marker, "x")
+    with pytest.raises(AuthError):
+        dev_identity()

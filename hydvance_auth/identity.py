@@ -10,6 +10,9 @@ import jwt
 ROLE_ORDER = ("reader", "editor", "expert", "admin")
 HEADER = "X-Hydvance-Identity"
 _SLUG = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
+# Any of these means the app is published (the portal sets its public key at
+# publication) or runs on Cloud Run: the local developer mode is then refused.
+_PUBLISHED_MARKERS = ("HYDVANCE_PORTAL_PUBLIC_KEY", "HYDVANCE_PORTAL_PUBLIC_KEY_FILE", "K_SERVICE", "CLOUD_RUN_JOB")
 
 
 class AuthError(Exception):
@@ -51,6 +54,21 @@ def _slug_from_manifest() -> str | None:
         return tomllib.loads(path.read_text(encoding="utf-8")).get("app", {}).get("id")
     except (OSError, ValueError):
         return None
+
+
+def dev_identity() -> Identity | None:
+    """HYDVANCE_AUTH_DEV_ROLE=editor lets a developer run the app alone on
+    their machine. Fail-closed: refused as soon as anything says the app is
+    published, whatever the host (Cloud Run or not), and only known roles."""
+    role = os.environ.get("HYDVANCE_AUTH_DEV_ROLE")
+    if not role:
+        return None
+    marker = next((name for name in _PUBLISHED_MARKERS if os.environ.get(name)), None)
+    if marker:
+        raise AuthError(f"HYDVANCE_AUTH_DEV_ROLE cannot be used here: {marker} is set (published application).")
+    if role not in ROLE_ORDER:
+        raise AuthError(f"HYDVANCE_AUTH_DEV_ROLE must be one of: {', '.join(ROLE_ORDER)}.")
+    return Identity("0" * 32, "dev@localhost", "Local developer", role, True, dev=True)
 
 
 def public_key() -> bytes:
