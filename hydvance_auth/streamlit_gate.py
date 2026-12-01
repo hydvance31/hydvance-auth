@@ -9,25 +9,22 @@ closes the WebSocket when it is withdrawn; the reconnect then gets refused.
 from __future__ import annotations
 
 import hashlib
-import os
 
 import streamlit as st
 
-from .identity import HEADER, AuthError, Identity, app_slug, verify_token
+from .identity import HEADER, AuthError, Identity, app_slug, dev_identity, verify_token
 
 _KEY = "_hydvance_identity"
 
 
 def _dev_identity() -> Identity | None:
-    """HYDVANCE_AUTH_DEV_ROLE=editor lets a developer run the app alone on
-    their machine. Refused on Cloud Run (K_SERVICE is set there)."""
-    role = os.environ.get("HYDVANCE_AUTH_DEV_ROLE")
-    if not role:
-        return None
-    if os.environ.get("K_SERVICE"):
-        st.error("Configuration refused: HYDVANCE_AUTH_DEV_ROLE cannot be used in production.")
+    """Local developer mode (see identity.dev_identity): a refused
+    configuration stops the page instead of opening it."""
+    try:
+        return dev_identity()
+    except AuthError as exc:
+        st.error(f"Configuration refused. {exc}")
         st.stop()
-    return Identity("0" * 32, "dev@localhost", "Local developer", role, True, dev=True)
 
 
 def require_identity(slug: str | None = None) -> Identity:
